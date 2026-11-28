@@ -289,7 +289,7 @@ const OrderPage: React.FC = () => {
         pieces: 0,
       } as SeasonalChristmas;
 
-      const partyBoxesPieces = partyBoxes * 24;
+      const partyBoxesPieces = partyBoxes * 36;
       const cakeSetsPieces = cakeSets * 12;
       const nutBoxesPieces = nutBoxes * 3;
 
@@ -975,7 +975,7 @@ const OrderPage: React.FC = () => {
                 <Accordion.Body>
                   <Form.Group className="mb-3">
                     <InputGroup>
-                      <FloatingLabel label="Christmas Party Box (~24 treats)">
+                      <FloatingLabel label="Christmas Party Box (~36 treats)">
                         <Form.Control
                           name="christmasPartyBox"
                           placeholder="Boxes"
@@ -988,7 +988,7 @@ const OrderPage: React.FC = () => {
                       <InputGroup.Text
                         style={{ width: "70px", justifyContent: "center" }}
                       >
-                        $50
+                        $55
                       </InputGroup.Text>
                     </InputGroup>
                   </Form.Group>
@@ -1467,7 +1467,7 @@ const OrderPage: React.FC = () => {
                         <strong>Party Boxes:</strong>{" "}
                         {orderSummary.christmas.partyBoxes}
                         <span className="badge bg-primary rounded-pill ms-2">
-                          = {(orderSummary.christmas.partyBoxes ?? 0) * 24}{" "}
+                          = {(orderSummary.christmas.partyBoxes ?? 0) * 36}{" "}
                           pieces
                         </span>
                       </ListGroup.Item>
