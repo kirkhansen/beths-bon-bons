@@ -99,7 +99,7 @@ const OrderPage: React.FC = () => {
   const [referralSourceOtherValue, setReferralSourceOtherValue] =
     useState<string>("");
   const [loading, setLoading] = useState(false);
-  const [activeKey, setActiveKey] = useState<AccordionEventKey | null>("0");
+  const [activeKey, setActiveKey] = useState<AccordionEventKey | null>(null);
   const inputRefs = useRef<
     Record<string, React.RefObject<HTMLInputElement | null>>
   >({});
