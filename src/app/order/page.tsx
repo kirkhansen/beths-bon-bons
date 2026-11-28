@@ -24,7 +24,14 @@ import {
 } from "../../constants";
 import { AccordionEventKey } from "react-bootstrap/esm/AccordionContext";
 import { isPossiblePhoneNumber } from "react-phone-number-input";
-import { OrderSummary, SeasonalChristmas, SeasonalValentines, SeasonalEaster, SeasonalTeacherAppreciation, SeasonalMothersDay } from "./order_types";
+import {
+  OrderSummary,
+  SeasonalChristmas,
+  SeasonalValentines,
+  SeasonalEaster,
+  SeasonalTeacherAppreciation,
+  SeasonalMothersDay,
+} from "./order_types";
 
 const OrderPage: React.FC = () => {
   const today = new Date().toISOString().split("T")[0]; // Get today's date in YYYY-MM-DD format
@@ -92,7 +99,7 @@ const OrderPage: React.FC = () => {
   const [referralSourceOtherValue, setReferralSourceOtherValue] =
     useState<string>("");
   const [loading, setLoading] = useState(false);
-  const [activeKey, setActiveKey] = useState<AccordionEventKey | null>("0");
+  const [activeKey, setActiveKey] = useState<AccordionEventKey | null>(null);
   const inputRefs = useRef<
     Record<string, React.RefObject<HTMLInputElement | null>>
   >({});
@@ -111,12 +118,12 @@ const OrderPage: React.FC = () => {
       const endMinutes = hours === 18 ? 0 : 60; // End at 18:00
       for (let minutes = startMinutes; minutes < endMinutes; minutes += 15) {
         const value = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
-        
+
         // Convert to 12-hour AM/PM format for display
         const hour12 = hours > 12 ? hours - 12 : hours === 0 ? 12 : hours;
         const ampm = hours >= 12 ? "PM" : "AM";
         const display = `${hour12}:${String(minutes).padStart(2, "0")} ${ampm}`;
-        
+
         times.push({ value, display });
       }
     }
@@ -341,7 +348,10 @@ const OrderPage: React.FC = () => {
     );
 
     // Only create teacherAppreciation object if at least one item is selected
-    if (teacherAppreciationChocolates > 0 || teacherAppreciationCakeBallBoxes > 0) {
+    if (
+      teacherAppreciationChocolates > 0 ||
+      teacherAppreciationCakeBallBoxes > 0
+    ) {
       summary.teacherAppreciation = {
         chocolates: teacherAppreciationChocolates,
         cakeBallBoxes: teacherAppreciationCakeBallBoxes,
@@ -351,8 +361,10 @@ const OrderPage: React.FC = () => {
       const chocolatesPieces = teacherAppreciationChocolates * 1; // 1 chocolate box
       const cakeBallBoxesPieces = teacherAppreciationCakeBallBoxes * 4; // 4 cake balls per box
 
-      summary.teacherAppreciation.pieces = chocolatesPieces + cakeBallBoxesPieces;
-      summary.totals.totalTeacherAppreciationPieces = summary.teacherAppreciation.pieces;
+      summary.teacherAppreciation.pieces =
+        chocolatesPieces + cakeBallBoxesPieces;
+      summary.totals.totalTeacherAppreciationPieces =
+        summary.teacherAppreciation.pieces;
     }
 
     // Mother's Day items
@@ -382,6 +394,7 @@ const OrderPage: React.FC = () => {
     // Add-ons (including Christmas section duplicates)
     const christmasFieldMapping: Record<string, string> = {
       christmasBonBons: "Bon Bons",
+      christmasCoffeeBites: "Coffee Bites",
       christmasCoffeeFlight: "Coffee Flight",
       christmasCustomChocolateBars: "Custom Chocolate Bars",
       christmasSmoresBars: "S'mores Bars",
@@ -430,7 +443,8 @@ const OrderPage: React.FC = () => {
     const christmasPieces = summary.totals.totalChristmasPieces || 0;
     const valentinesPieces = summary.totals.totalValentinesPieces || 0;
     const easterPieces = summary.totals.totalEasterPieces || 0;
-    const teacherAppreciationPieces = summary.totals.totalTeacherAppreciationPieces || 0;
+    const teacherAppreciationPieces =
+      summary.totals.totalTeacherAppreciationPieces || 0;
     const mothersDayPieces = summary.totals.totalMothersDayPieces || 0;
     summary.totals.grandTotalPieces =
       summary.totals.totalCakePops +
@@ -509,23 +523,31 @@ const OrderPage: React.FC = () => {
     // Map Christmas add-on fields to their regular equivalents
     const christmasFieldMapping: Record<string, string> = {
       christmasBonBons: "Bon Bons",
+      christmasCoffeeBites: "Coffee Bites",
       christmasCoffeeFlight: "Coffee Flight",
       christmasCustomChocolateBars: "Custom Chocolate Bars",
       christmasSmoresBars: "S'mores Bars",
     };
     // Transfer Christmas values to regular field names
-    Object.entries(christmasFieldMapping).forEach(([christmasField, regularField]) => {
-      const christmasValue = formData.get(christmasField);
-      const regularValue = formData.get(regularField);
-      // If Christmas field has a value, use it (or add it to regular field if regular also has a value)
-      if (christmasValue && parseInt(christmasValue as string) > 0) {
-        const regularQuantity = regularValue ? parseInt(regularValue as string) : 0;
-        const christmasQuantity = parseInt(christmasValue as string);
-        formData.set(regularField, String(regularQuantity + christmasQuantity));
-      }
-      // Remove the Christmas-specific field from the form data
-      formData.delete(christmasField);
-    });
+    Object.entries(christmasFieldMapping).forEach(
+      ([christmasField, regularField]) => {
+        const christmasValue = formData.get(christmasField);
+        const regularValue = formData.get(regularField);
+        // If Christmas field has a value, use it (or add it to regular field if regular also has a value)
+        if (christmasValue && parseInt(christmasValue as string) > 0) {
+          const regularQuantity = regularValue
+            ? parseInt(regularValue as string)
+            : 0;
+          const christmasQuantity = parseInt(christmasValue as string);
+          formData.set(
+            regularField,
+            String(regularQuantity + christmasQuantity),
+          );
+        }
+        // Remove the Christmas-specific field from the form data
+        formData.delete(christmasField);
+      },
+    );
 
     // Combine pickup date and time
     formData.set("pickupDate", `${pickupDate}T${pickupTime}`);
@@ -638,7 +660,9 @@ const OrderPage: React.FC = () => {
           <div className="row mb-2 g-2">
             <div className="col-12 mb-2">
               <Form.Text>
-                Please select your ideal 15 minute window of time to pickup. This will be confirmed by Beth and can be adjusted when the pickup date gets closer. 
+                Please select your ideal 15 minute window of time to pickup.
+                This will be confirmed by Beth and can be adjusted when the
+                pickup date gets closer.
               </Form.Text>
             </div>
             <div className="col-6">
@@ -674,8 +698,8 @@ const OrderPage: React.FC = () => {
             </div>
           </div>
           <Form.Text>
-            Treats are good for 3-5 days at room temperature, and they are
-            good up to two weeks in the refrigerator
+            Treats are good for 3-5 days at room temperature, and they are good
+            up to two weeks in the refrigerator
           </Form.Text>
           <Form.Group className="mb-3">
             <Form.Label>How did you hear about me?</Form.Label>
@@ -729,7 +753,8 @@ const OrderPage: React.FC = () => {
               </Form.Select>
             </FloatingLabel>
             <Form.Text className="text-muted">
-              <strong>No payment</strong> is due right now. I&apos;ll contact you to discuss pricing and payment options.
+              <strong>No payment</strong> is due right now. I&apos;ll contact
+              you to discuss pricing and payment options.
             </Form.Text>
           </Form.Group>
           <Accordion
@@ -828,10 +853,13 @@ const OrderPage: React.FC = () => {
             {/* Dance Recital Boxes */}
             {showDanceRecital && (
               <Accordion.Item eventKey="1">
-                <Accordion.Header>🩰 Dancer Boxes for Recitals - $16...</Accordion.Header>
+                <Accordion.Header>
+                  🩰 Dancer Boxes for Recitals - $16...
+                </Accordion.Header>
                 <Accordion.Body>
                   <p className="mb-3">
-                    Each box contains 3 cake pops and chocolate covered pretzels.
+                    Each box contains 3 cake pops and chocolate covered
+                    pretzels.
                   </p>
                   <Form.Group className="mb-3">
                     <FloatingLabel label="Dance Studio">
@@ -985,25 +1013,6 @@ const OrderPage: React.FC = () => {
                   </Form.Group>
                   <Form.Group className="mb-3">
                     <InputGroup>
-                      <FloatingLabel label="Nutcracker Box (3 pops plus peppermint)">
-                        <Form.Control
-                          name="nutcrackerBox"
-                          placeholder="Boxes"
-                          onChange={handleChange}
-                          type="number"
-                          min="0"
-                          step="1"
-                        />
-                      </FloatingLabel>
-                      <InputGroup.Text
-                        style={{ width: "70px", justifyContent: "center" }}
-                      >
-                        $16
-                      </InputGroup.Text>
-                    </InputGroup>
-                  </Form.Group>
-                  <Form.Group className="mb-3">
-                    <InputGroup>
                       <FloatingLabel label="Peanut Butter Bon Bons (12 treats)">
                         <Form.Control
                           type="number"
@@ -1019,9 +1028,9 @@ const OrderPage: React.FC = () => {
                   </Form.Group>
                   <Form.Group className="mb-3">
                     <InputGroup>
-                      <FloatingLabel label="Coffee Flight (3 treats)">
+                      <FloatingLabel label="Holiday Coffee Bites (4 ounces)">
                         <Form.Control
-                          name={`christmasCoffeeFlight`}
+                          name="christmasCoffeeBites"
                           placeholder="Quantity"
                           onChange={handleChange}
                           type="number"
@@ -1032,7 +1041,7 @@ const OrderPage: React.FC = () => {
                       <InputGroup.Text
                         style={{ width: "70px", justifyContent: "center" }}
                       >
-                        $8
+                        $10
                       </InputGroup.Text>
                     </InputGroup>
                   </Form.Group>
@@ -1051,26 +1060,7 @@ const OrderPage: React.FC = () => {
                       <InputGroup.Text
                         style={{ width: "70px", justifyContent: "center" }}
                       >
-                        $5
-                      </InputGroup.Text>
-                    </InputGroup>
-                  </Form.Group>
-                  <Form.Group className="mb-3">
-                    <InputGroup>
-                      <FloatingLabel label={`S'mores Bar Stocking Stuffer`}>
-                        <Form.Control
-                          name={`christmasSmoresBars`}
-                          placeholder="Quantity"
-                          onChange={handleChange}
-                          type="number"
-                          min="0"
-                          step="1"
-                        />
-                      </FloatingLabel>
-                      <InputGroup.Text
-                        style={{ width: "70px", justifyContent: "center" }}
-                      >
-                        $4
+                        $8
                       </InputGroup.Text>
                     </InputGroup>
                   </Form.Group>
@@ -1080,7 +1070,9 @@ const OrderPage: React.FC = () => {
             {/* Valentine's Offerings */}
             {showValentines && (
               <Accordion.Item eventKey="5">
-                <Accordion.Header>💕 Valentine&apos;s Offerings...</Accordion.Header>
+                <Accordion.Header>
+                  💕 Valentine&apos;s Offerings...
+                </Accordion.Header>
                 <Accordion.Body>
                   <Form.Group className="mb-3">
                     <InputGroup>
@@ -1128,7 +1120,10 @@ const OrderPage: React.FC = () => {
               <Accordion.Item eventKey="6">
                 <Accordion.Header>🐰 Easter Cake Pops...</Accordion.Header>
                 <Accordion.Body>
-                  <p>Includes 3 of each flavor: lemon, red velvet, strawberry, very vanilla. No substitutions.</p>
+                  <p>
+                    Includes 3 of each flavor: lemon, red velvet, strawberry,
+                    very vanilla. No substitutions.
+                  </p>
                   <Form.Group className="mb-3">
                     <InputGroup>
                       <FloatingLabel label="Easter Cake Pops">
@@ -1154,10 +1149,15 @@ const OrderPage: React.FC = () => {
             {/* Teacher Appreciation Offerings */}
             {showTeacherAppreciation && (
               <Accordion.Item eventKey="7">
-                <Accordion.Header>🍎 Teacher Appreciation Treats...</Accordion.Header>
+                <Accordion.Header>
+                  🍎 Teacher Appreciation Treats...
+                </Accordion.Header>
                 <Accordion.Body>
                   <Form.Group className="mb-3">
-                    <p>Espresso Milk Chocolate (approximately 4 oz) in fun, teacher themed shapes!</p>
+                    <p>
+                      Espresso Milk Chocolate (approximately 4 oz) in fun,
+                      teacher themed shapes!
+                    </p>
                     <InputGroup>
                       <FloatingLabel label="Teacher Appreciation Chocolates">
                         <Form.Control
@@ -1177,7 +1177,10 @@ const OrderPage: React.FC = () => {
                     </InputGroup>
                   </Form.Group>
                   <Form.Group className="mb-3">
-                    <p>Cake Ball Box (2 chocolate, 2 vanilla) with fun teacher themed chocolate decoration!</p>
+                    <p>
+                      Cake Ball Box (2 chocolate, 2 vanilla) with fun teacher
+                      themed chocolate decoration!
+                    </p>
                     <InputGroup>
                       <FloatingLabel label="Cake Ball Boxes">
                         <Form.Control
@@ -1202,7 +1205,9 @@ const OrderPage: React.FC = () => {
             {/* Mother's Day Offerings */}
             {showMothersDay && (
               <Accordion.Item eventKey="8">
-                <Accordion.Header>💐 Mother&apos;s Day Treats...</Accordion.Header>
+                <Accordion.Header>
+                  💐 Mother&apos;s Day Treats...
+                </Accordion.Header>
                 <Accordion.Body>
                   <Form.Group className="mb-3">
                     <InputGroup>
@@ -1222,7 +1227,10 @@ const OrderPage: React.FC = () => {
                         $6
                       </InputGroup.Text>
                     </InputGroup>
-                    <small className="text-muted">Approximately 4 oz of Espresso Milk Chocolate in fun, floral and Mom-themed shapes.</small>
+                    <small className="text-muted">
+                      Approximately 4 oz of Espresso Milk Chocolate in fun,
+                      floral and Mom-themed shapes.
+                    </small>
                   </Form.Group>
                   <Form.Group className="mb-3">
                     <InputGroup>
@@ -1242,7 +1250,10 @@ const OrderPage: React.FC = () => {
                         $14
                       </InputGroup.Text>
                     </InputGroup>
-                    <small className="text-muted">4 cake balls (2 chocolate and 2 vanilla) decorated with beautiful florals and Mom-themed shapes.</small>
+                    <small className="text-muted">
+                      4 cake balls (2 chocolate and 2 vanilla) decorated with
+                      beautiful florals and Mom-themed shapes.
+                    </small>
                   </Form.Group>
                 </Accordion.Body>
               </Accordion.Item>
@@ -1317,7 +1328,8 @@ const OrderPage: React.FC = () => {
             </Modal.Header>
             <Modal.Body>
               <Alert variant="info" className="mb-3">
-              <strong>No payment</strong> is due right now. I&apos;ll contact you to discuss pricing and payment options.
+                <strong>No payment</strong> is due right now. I&apos;ll contact
+                you to discuss pricing and payment options.
               </Alert>
               <h5>Customer Information</h5>
               <ListGroup className="mb-3">
@@ -1493,10 +1505,13 @@ const OrderPage: React.FC = () => {
                   <ListGroup className="mb-3">
                     {(orderSummary.valentines.chocolateBouquets ?? 0) > 0 && (
                       <ListGroup.Item>
-                        <strong>Chocolate Bouquets (3 pops + 3 marshmallows):</strong>{" "}
+                        <strong>
+                          Chocolate Bouquets (3 pops + 3 marshmallows):
+                        </strong>{" "}
                         {orderSummary.valentines.chocolateBouquets}
                         <span className="badge bg-primary rounded-pill ms-2">
-                          = {(orderSummary.valentines.chocolateBouquets ?? 0) * 6}{" "}
+                          ={" "}
+                          {(orderSummary.valentines.chocolateBouquets ?? 0) * 6}{" "}
                           pieces
                         </span>
                       </ListGroup.Item>
@@ -1547,12 +1562,18 @@ const OrderPage: React.FC = () => {
                         </span>
                       </ListGroup.Item>
                     )}
-                    {(orderSummary.teacherAppreciation.cakeBallBoxes ?? 0) > 0 && (
+                    {(orderSummary.teacherAppreciation.cakeBallBoxes ?? 0) >
+                      0 && (
                       <ListGroup.Item>
-                        <strong>Cake Ball Boxes (2 chocolate, 2 vanilla):</strong>{" "}
+                        <strong>
+                          Cake Ball Boxes (2 chocolate, 2 vanilla):
+                        </strong>{" "}
                         {orderSummary.teacherAppreciation.cakeBallBoxes}
                         <span className="badge bg-primary rounded-pill ms-2">
-                          = {(orderSummary.teacherAppreciation.cakeBallBoxes ?? 0) * 4} pieces
+                          ={" "}
+                          {(orderSummary.teacherAppreciation.cakeBallBoxes ??
+                            0) * 4}{" "}
+                          pieces
                         </span>
                       </ListGroup.Item>
                     )}
@@ -1570,7 +1591,9 @@ const OrderPage: React.FC = () => {
                         <strong>Coffee Chocolates (4 oz each):</strong>{" "}
                         {orderSummary.mothersDay.coffeeChocolates}
                         <span className="badge bg-primary rounded-pill ms-2">
-                          = {(orderSummary.mothersDay.coffeeChocolates ?? 0) * 1} pieces
+                          ={" "}
+                          {(orderSummary.mothersDay.coffeeChocolates ?? 0) * 1}{" "}
+                          pieces
                         </span>
                       </ListGroup.Item>
                     )}
@@ -1579,7 +1602,8 @@ const OrderPage: React.FC = () => {
                         <strong>Cake Ball Boxes (4 balls each):</strong>{" "}
                         {orderSummary.mothersDay.cakeBallBoxes}
                         <span className="badge bg-primary rounded-pill ms-2">
-                          = {(orderSummary.mothersDay.cakeBallBoxes ?? 0) * 4} pieces
+                          = {(orderSummary.mothersDay.cakeBallBoxes ?? 0) * 4}{" "}
+                          pieces
                         </span>
                       </ListGroup.Item>
                     )}
@@ -1653,10 +1677,12 @@ const OrderPage: React.FC = () => {
                     </strong>
                   </p>
                 )}
-                {(orderSummary.totals?.totalTeacherAppreciationPieces ?? 0) > 0 && (
+                {(orderSummary.totals?.totalTeacherAppreciationPieces ?? 0) >
+                  0 && (
                   <p className="mb-1">
                     <strong>
-                      Teacher Appreciation: {orderSummary.totals.totalTeacherAppreciationPieces}{" "}
+                      Teacher Appreciation:{" "}
+                      {orderSummary.totals.totalTeacherAppreciationPieces}{" "}
                       pieces
                     </strong>
                   </p>
@@ -1664,8 +1690,8 @@ const OrderPage: React.FC = () => {
                 {(orderSummary.totals?.totalMothersDayPieces ?? 0) > 0 && (
                   <p className="mb-1">
                     <strong>
-                      Mother&apos;s Day: {orderSummary.totals.totalMothersDayPieces}{" "}
-                      pieces
+                      Mother&apos;s Day:{" "}
+                      {orderSummary.totals.totalMothersDayPieces} pieces
                     </strong>
                   </p>
                 )}

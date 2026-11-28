@@ -111,7 +111,10 @@ function getEasterSunday(year: number): Date {
 }
 
 // Calculate Easter season range (3 weeks before to 2 days before Easter)
-function getEasterSeasonRange(year: number): { start: { month: number; day: number }; end: { month: number; day: number } } {
+function getEasterSeasonRange(year: number): {
+  start: { month: number; day: number };
+  end: { month: number; day: number };
+} {
   const easterDate = getEasterSunday(year);
 
   const startDate = new Date(easterDate);
@@ -133,7 +136,10 @@ export const SEASON_RANGES = {
   easter: getEasterSeasonRange(new Date().getFullYear()),
   halloween: { start: { month: 9, day: 1 }, end: { month: 9, day: 31 } }, // Oct 1 - Oct 31
   mothersDay: { start: { month: 3, day: 15 }, end: { month: 4, day: 4 } }, // Apr 15 - May 4
-  teacherAppreciation: { start: { month: 3, day: 15 }, end: { month: 4, day: 4 } }, // Apr 15 - May 4
+  teacherAppreciation: {
+    start: { month: 3, day: 15 },
+    end: { month: 4, day: 4 },
+  }, // Apr 15 - May 4
   thanksgiving: { start: { month: 10, day: 1 }, end: { month: 10, day: 25 } }, // Nov 1 - Nov 25
   valentines: { start: { month: 0, day: 26 }, end: { month: 1, day: 13 } }, // Jan 26 - Feb 13
 };
