@@ -1,5 +1,23 @@
 import type { OrderSummary } from "./order_types";
 
+export interface SummaryItem {
+  label: string;
+  value?: string;
+  pieces?: number;
+  piecesLabel?: string;
+}
+
+export interface SummarySection {
+  title: string;
+  items: SummaryItem[];
+}
+
+export interface OrderSummaryContent {
+  sections: SummarySection[];
+  totals: SummaryItem[];
+  totalPieces: number;
+}
+
 export const formatWallClock = (value: string | null): string => {
   if (!value) return "";
 
@@ -16,23 +34,25 @@ export const formatWallClock = (value: string | null): string => {
   }).format(date);
 };
 
-export const summaryToText = (
+export const buildOrderSummaryContent = (
   summary: OrderSummary,
   cakeBallStyleLabels: Record<string, string>,
-): string => {
-  const lines: string[] = [];
+): OrderSummaryContent => {
+  const sections: SummarySection[] = [];
   const section = (
     title: string,
-    items: (string | false | 0 | null | undefined)[],
+    items: (SummaryItem | false | string | null | undefined)[],
   ) => {
-    const rows = items.filter((item): item is string => Boolean(item));
-    if (rows.length) lines.push(title, ...rows.map((row) => `  - ${row}`), "");
+    const rows = items.filter(
+      (item): item is SummaryItem => typeof item === "object" && item !== null,
+    );
+    if (rows.length) sections.push({ title, items: rows });
   };
-  const pieceCount = (pieces: number) =>
-    `${pieces} ${pieces === 1 ? "piece" : "pieces"}`;
 
-  const pickupDateText = formatWallClock(summary.customerInfo.pickupDate);
-  section("Pickup", [pickupDateText && `Pickup Date: ${pickupDateText}`]);
+  const pickupDate = formatWallClock(summary.customerInfo.pickupDate);
+  section("Pickup", [
+    pickupDate && { label: "Pickup Date", value: pickupDate },
+  ]);
 
   const customOrder = summary.customOrder;
   if (Object.keys(customOrder.flavors).length) {
@@ -41,89 +61,142 @@ export const summaryToText = (
         cakeBallStyleLabels[customOrder.cakeBallStyle]) ??
       customOrder.cakeBallStyle;
     section("Custom Order Details", [
-      customOrder.eventType && `Event Type: ${customOrder.eventType}`,
-      customOrder.eventThemeDetails &&
-        `Event Theme Details: ${customOrder.eventThemeDetails}`,
-      styleLabel && `Style: ${styleLabel}`,
+      customOrder.eventType && {
+        label: "Event Type",
+        value: customOrder.eventType,
+      },
+      customOrder.eventThemeDetails && {
+        label: "Event Theme Details",
+        value: customOrder.eventThemeDetails,
+      },
+      styleLabel && { label: "Style", value: styleLabel },
     ]);
     section(
       "Cake Pops",
-      Object.values(customOrder.flavors).map(
-        (flavor) =>
-          `${flavor.name}: ${flavor.dozens} dozen (= ${flavor.cakePops} cake pops)`,
-      ),
+      Object.values(customOrder.flavors).map((flavor) => ({
+        label: flavor.name,
+        value: `${flavor.dozens} dozen`,
+        pieces: flavor.cakePops,
+        piecesLabel: "cake pops",
+      })),
     );
   }
 
   if (Object.keys(summary.danceRecital.boxes).length) {
     section("Dancer Boxes for Recitals", [
-      summary.danceRecital.danceStudio &&
-        `Dance Studio: ${summary.danceRecital.danceStudio}`,
-      ...Object.values(summary.danceRecital.boxes).map(
-        (box) =>
-          `${box.name}: ${box.boxes} ${box.boxes === 1 ? "box" : "boxes"} (= ${box.pieces} pieces)`,
-      ),
+      summary.danceRecital.danceStudio && {
+        label: "Dance Studio",
+        value: summary.danceRecital.danceStudio,
+      },
+      ...Object.values(summary.danceRecital.boxes).map((box) => ({
+        label: box.name,
+        value: `${box.boxes} ${box.boxes === 1 ? "box" : "boxes"}`,
+        pieces: box.pieces,
+      })),
     ]);
   }
 
   if (summary.halloween) {
     section("Halloween Sets", [
-      `${summary.halloween.sets} ${summary.halloween.sets === 1 ? "set" : "sets"} (= ${summary.halloween.pieces} pieces)`,
+      {
+        label: "Halloween Sets (8 pcs each)",
+        value: `${summary.halloween.sets} ${summary.halloween.sets === 1 ? "set" : "sets"}`,
+        pieces: summary.halloween.pieces,
+      },
     ]);
   }
   if (summary.thanksgiving) {
     section("Thanksgiving Sampler", [
-      `Dozens: ${summary.thanksgiving.dozens} (= ${summary.thanksgiving.pieces} pieces)`,
+      {
+        label: "Dozens",
+        value: String(summary.thanksgiving.dozens),
+        pieces: summary.thanksgiving.pieces,
+      },
     ]);
   }
+
   if (summary.christmas) {
     const partyBoxes = summary.christmas.partyBoxes ?? 0;
     const cakePopsSets = summary.christmas.cakePopsSets ?? 0;
     const nutcrackerBoxes = summary.christmas.nutcrackerBoxes ?? 0;
     section("Christmas Offerings", [
-      partyBoxes > 0 &&
-        `Party Boxes: ${partyBoxes} (= ${pieceCount(partyBoxes * 36)})`,
-      cakePopsSets > 0 &&
-        `Cake Pops Sets (12 pcs each): ${cakePopsSets} (= ${pieceCount(cakePopsSets * 12)})`,
-      nutcrackerBoxes > 0 &&
-        `Nutcracker Boxes (3 pops plus peppermint): ${nutcrackerBoxes} (= ${pieceCount(nutcrackerBoxes * 3)})`,
+      partyBoxes > 0 && {
+        label: "Party Boxes",
+        value: String(partyBoxes),
+        pieces: partyBoxes * 36,
+      },
+      cakePopsSets > 0 && {
+        label: "Cake Pops Sets (12 pcs each)",
+        value: String(cakePopsSets),
+        pieces: cakePopsSets * 12,
+      },
+      nutcrackerBoxes > 0 && {
+        label: "Nutcracker Boxes (3 pops plus peppermint)",
+        value: String(nutcrackerBoxes),
+        pieces: nutcrackerBoxes * 3,
+      },
     ]);
   }
+
   if (summary.valentines) {
     const chocolateBouquets = summary.valentines.chocolateBouquets ?? 0;
     const cakePopsSets = summary.valentines.cakePopsSets ?? 0;
     section("Valentine's Offerings", [
-      chocolateBouquets > 0 &&
-        `Chocolate Bouquets (3 pops + 3 marshmallows): ${chocolateBouquets} (= ${pieceCount(chocolateBouquets * 6)})`,
-      cakePopsSets > 0 &&
-        `Cake Pops Sets (6 pcs each): ${cakePopsSets} (= ${pieceCount(cakePopsSets * 6)})`,
+      chocolateBouquets > 0 && {
+        label: "Chocolate Bouquets (3 pops + 3 marshmallows)",
+        value: String(chocolateBouquets),
+        pieces: chocolateBouquets * 6,
+      },
+      cakePopsSets > 0 && {
+        label: "Cake Pops Sets (6 pcs each)",
+        value: String(cakePopsSets),
+        pieces: cakePopsSets * 6,
+      },
     ]);
   }
+
   if (summary.easter) {
     const samplers = summary.easter.samplers ?? 0;
     section("Easter Cake Pops", [
-      samplers > 0 &&
-        `Easter Cake Pops: ${samplers} (= ${pieceCount(summary.easter.pieces ?? samplers * 12)})`,
+      samplers > 0 && {
+        label: "Easter Cake Pops",
+        value: String(samplers),
+        pieces: summary.easter.pieces ?? samplers * 12,
+      },
     ]);
   }
+
   if (summary.teacherAppreciation) {
     const chocolates = summary.teacherAppreciation.chocolates ?? 0;
     const cakeBallBoxes = summary.teacherAppreciation.cakeBallBoxes ?? 0;
     section("Teacher Appreciation Treats", [
-      chocolates > 0 &&
-        `Chocolates (4 oz each): ${chocolates} (= ${pieceCount(chocolates)})`,
-      cakeBallBoxes > 0 &&
-        `Cake Ball Boxes (2 chocolate, 2 vanilla): ${cakeBallBoxes} (= ${pieceCount(cakeBallBoxes * 4)})`,
+      chocolates > 0 && {
+        label: "Chocolates (4 oz each)",
+        value: String(chocolates),
+        pieces: chocolates,
+      },
+      cakeBallBoxes > 0 && {
+        label: "Cake Ball Boxes (2 chocolate, 2 vanilla)",
+        value: String(cakeBallBoxes),
+        pieces: cakeBallBoxes * 4,
+      },
     ]);
   }
+
   if (summary.mothersDay) {
     const coffeeChocolates = summary.mothersDay.coffeeChocolates ?? 0;
     const cakeBallBoxes = summary.mothersDay.cakeBallBoxes ?? 0;
     section("Mother's Day Treats", [
-      coffeeChocolates > 0 &&
-        `Coffee Chocolates (4 oz each): ${coffeeChocolates} (= ${pieceCount(coffeeChocolates)})`,
-      cakeBallBoxes > 0 &&
-        `Cake Ball Boxes (4 balls each): ${cakeBallBoxes} (= ${pieceCount(cakeBallBoxes * 4)})`,
+      coffeeChocolates > 0 && {
+        label: "Coffee Chocolates (4 oz each)",
+        value: String(coffeeChocolates),
+        pieces: coffeeChocolates,
+      },
+      cakeBallBoxes > 0 && {
+        label: "Cake Ball Boxes (4 balls each)",
+        value: String(cakeBallBoxes),
+        pieces: cakeBallBoxes * 4,
+      },
     ]);
   }
 
@@ -131,26 +204,51 @@ export const summaryToText = (
     "Add-Ons",
     Object.values(summary.addOns).map((addon) => {
       const unit = addon.unit.toLowerCase();
-      let quantityText = `${addon.quantity} ${unit}`;
+      let value = `${addon.quantity} ${unit}`;
 
       if (unit === "single") {
-        quantityText = `${addon.quantity} ${addon.quantity === 1 ? "piece" : "pieces"}`;
+        value = `${addon.quantity} ${addon.quantity === 1 ? "piece" : "pieces"}`;
       } else if (unit.includes("3 bar")) {
-        quantityText = `${addon.quantity} ${addon.quantity === 1 ? "flight" : "flights"} (3 bars each)`;
+        value = `${addon.quantity} ${addon.quantity === 1 ? "flight" : "flights"} (3 bars each)`;
       } else if (unit.includes("ounce")) {
         const itemName = addon.name.toLowerCase().includes("bar")
           ? "bar"
           : "piece";
-        quantityText =
+        value =
           addon.quantity === 1
             ? `1 ${itemName} @ ${addon.unit}`
             : `${addon.quantity} ${itemName === "bar" ? "bars" : "items"} @ ${addon.unit} each`;
       }
 
-      return `${addon.name}: ${quantityText} (= ${addon.pieces} ${addon.pieces === 1 ? "piece" : "pieces"})`;
+      return { label: addon.name, value, pieces: addon.pieces };
     }),
   );
 
-  lines.push(`Grand Total Pieces: ${summary.totals.grandTotalPieces}`);
-  return lines.join("\n");
+  const totals: SummaryItem[] = [];
+  const addTotal = (label: string, value: number, unit: string) => {
+    if (value > 0) totals.push({ label, value: `${value} ${unit}` });
+  };
+  addTotal("Custom Cake Pops", summary.totals.totalCakePops, "pieces");
+  addTotal(
+    "Dance Recital Boxes",
+    summary.totals.totalBoxes,
+    summary.totals.totalBoxes === 1 ? "box" : "boxes",
+  );
+  addTotal("Add-On Items", summary.totals.totalAddOnPieces, "pieces");
+  addTotal(
+    "Teacher Appreciation",
+    summary.totals.totalTeacherAppreciationPieces ?? 0,
+    "pieces",
+  );
+  addTotal(
+    "Mother's Day",
+    summary.totals.totalMothersDayPieces ?? 0,
+    "pieces",
+  );
+
+  return {
+    sections,
+    totals,
+    totalPieces: summary.totals.grandTotalPieces,
+  };
 };

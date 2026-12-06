@@ -1,8 +1,24 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import { formatWallClock, summaryToText } from "./order-summary-text.ts";
+import { runInNewContext } from "node:vm";
+import {
+  buildOrderSummaryContent,
+  formatWallClock,
+} from "./order-summary-text.ts";
 
 const styleLabels = { pop: "Cake Pop" };
+const scriptContext = {};
+const appScript = readFileSync(
+  new URL("../../../beths-bon-bons-google-app-script.js", import.meta.url),
+  "utf8",
+);
+runInNewContext(
+  `${appScript}
+this.testRenderOrderSummaryHtml = renderOrderSummaryHtml;
+this.testRenderOrderSummaryText = renderOrderSummaryText;`,
+  scriptContext,
+);
 
 const emptySummary = {
   customerInfo: {
@@ -76,12 +92,19 @@ test("formats populated order sections using customer-facing labels", () => {
     },
     totals: {
       ...emptySummary.totals,
+      totalCakePops: 24,
+      totalBoxes: 1,
+      totalAddOnPieces: 8,
+      totalTeacherAppreciationPieces: 6,
+      totalMothersDayPieces: 9,
       grandTotalPieces: 160,
     },
   };
 
   assert.equal(
-    summaryToText(summary, styleLabels),
+    scriptContext.testRenderOrderSummaryText(
+      JSON.stringify(buildOrderSummaryContent(summary, styleLabels)),
+    ),
     [
       "Pickup",
       "  - Pickup Date: Sun, Dec 20, 10:30 AM",
@@ -99,7 +122,7 @@ test("formats populated order sections using customer-facing labels", () => {
       "  - Death By Chocolate: 1 box (= 4 pieces)",
       "",
       "Halloween Sets",
-      "  - 2 sets (= 16 pieces)",
+      "  - Halloween Sets (8 pcs each): 2 sets (= 16 pieces)",
       "",
       "Christmas Offerings",
       "  - Party Boxes: 1 (= 36 pieces)",
@@ -125,6 +148,13 @@ test("formats populated order sections using customer-facing labels", () => {
       "  - Custom Chocolate Bars: 2 pieces (= 2 pieces)",
       "  - Coffee Flight: 2 flights (3 bars each) (= 6 pieces)",
       "",
+      "Order Totals",
+      "  - Custom Cake Pops: 24 pieces",
+      "  - Dance Recital Boxes: 1 box",
+      "  - Add-On Items: 8 pieces",
+      "  - Teacher Appreciation: 6 pieces",
+      "  - Mother's Day: 9 pieces",
+      "",
       "Grand Total Pieces: 160",
     ].join("\n"),
   );
@@ -135,13 +165,73 @@ test("formats Chicago wall-clock time without using the runtime timezone", () =>
   assert.equal(formatWallClock("2026-07-15T10:30"), "Wed, Jul 15, 10:30 AM");
 });
 
+test("renders shared summary content as escaped, styled email HTML", () => {
+  const summary = {
+    ...emptySummary,
+    addOns: {
+      "<script>alert(1)</script>": {
+        name: "<script>alert(1)</script>",
+        quantity: 1,
+        unit: "Single",
+        pieces: 1,
+      },
+    },
+    totals: {
+      ...emptySummary.totals,
+      totalCakePops: 2,
+      grandTotalPieces: 3,
+    },
+  };
+  const summaryContent = buildOrderSummaryContent(summary, styleLabels);
+  const html = scriptContext.testRenderOrderSummaryHtml(
+    JSON.stringify(summaryContent),
+  );
+
+  assert.match(html, /<h2[^>]*>Order Summary<\/h2>/);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /Custom Cake Pops:<\/strong> 2 pieces/);
+  assert.match(html, /Grand Total Pieces: 3/);
+});
+
+test("generates the plain-text email alternative from the shared summary JSON", () => {
+  const content = buildOrderSummaryContent(
+    {
+      ...emptySummary,
+      addOns: {
+        "Coffee Flight": {
+          name: "Coffee Flight",
+          quantity: 2,
+          unit: "3 Bars",
+          pieces: 6,
+        },
+      },
+      totals: { ...emptySummary.totals, grandTotalPieces: 6 },
+    },
+    styleLabels,
+  );
+  const text = scriptContext.testRenderOrderSummaryText(JSON.stringify(content));
+
+  assert.equal(
+    text,
+    [
+      "Add-Ons",
+      "  - Coffee Flight: 2 flights (3 bars each) (= 6 pieces)",
+      "",
+      "Grand Total Pieces: 6",
+    ].join("\n"),
+  );
+});
+
 test("preserves an invalid pickup value rather than silently dropping it", () => {
   assert.equal(formatWallClock("not-a-date"), "not-a-date");
 });
 
 test("omits empty sections but includes the total", () => {
   assert.equal(
-    summaryToText(emptySummary, styleLabels),
+    scriptContext.testRenderOrderSummaryText(
+      JSON.stringify(buildOrderSummaryContent(emptySummary, styleLabels)),
+    ),
     "Grand Total Pieces: 0",
   );
 });
