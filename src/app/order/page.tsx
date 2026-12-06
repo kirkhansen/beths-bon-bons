@@ -34,7 +34,6 @@ import {
 } from "./order_types";
 import {
   buildOrderSummaryContent,
-  summaryToText,
 } from "./order-summary-text";
 
 const OrderPage: React.FC = () => {
@@ -565,7 +564,6 @@ const OrderPage: React.FC = () => {
       CakeBallStyles,
     );
     const orderSummaryJson = JSON.stringify(summaryContent);
-    formData.set("orderSummary", summaryToText(summaryContent));
     formData.set("orderSummaryJson", orderSummaryJson);
 
     try {

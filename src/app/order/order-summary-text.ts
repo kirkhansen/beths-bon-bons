@@ -34,9 +34,6 @@ export const formatWallClock = (value: string | null): string => {
   }).format(date);
 };
 
-const pieceCount = (pieces: number) =>
-  `${pieces} ${pieces === 1 ? "piece" : "pieces"}`;
-
 export const buildOrderSummaryContent = (
   summary: OrderSummary,
   cakeBallStyleLabels: Record<string, string>,
@@ -254,33 +251,4 @@ export const buildOrderSummaryContent = (
     totals,
     totalPieces: summary.totals.grandTotalPieces,
   };
-};
-
-export const summaryToText = (
-  summaryContent: OrderSummaryContent,
-): string => {
-  const lines: string[] = [];
-  summaryContent.sections.forEach(({ title, items }) => {
-    lines.push(
-      title,
-      ...items.map((item) => {
-        const details = item.value ? `: ${item.value}` : "";
-        const pieces =
-          item.pieces === undefined
-            ? ""
-            : ` (= ${item.piecesLabel ? `${item.pieces} ${item.piecesLabel}` : pieceCount(item.pieces)})`;
-        return `  - ${item.label}${details}${pieces}`;
-      }),
-      "",
-    );
-  });
-  if (summaryContent.totals.length) {
-    lines.push(
-      "Order Totals",
-      ...summaryContent.totals.map(({ label, value }) => `  - ${label}: ${value}`),
-      "",
-    );
-  }
-  lines.push(`Grand Total Pieces: ${summaryContent.totalPieces}`);
-  return lines.join("\n");
 };

@@ -5,7 +5,6 @@ import { runInNewContext } from "node:vm";
 import {
   buildOrderSummaryContent,
   formatWallClock,
-  summaryToText,
 } from "./order-summary-text.ts";
 
 const styleLabels = { pop: "Cake Pop" };
@@ -15,7 +14,9 @@ const appScript = readFileSync(
   "utf8",
 );
 runInNewContext(
-  `${appScript}\nthis.testRenderOrderSummaryHtml = renderOrderSummaryHtml;`,
+  `${appScript}
+this.testRenderOrderSummaryHtml = renderOrderSummaryHtml;
+this.testRenderOrderSummaryText = renderOrderSummaryText;`,
   scriptContext,
 );
 
@@ -101,7 +102,9 @@ test("formats populated order sections using customer-facing labels", () => {
   };
 
   assert.equal(
-    summaryToText(buildOrderSummaryContent(summary, styleLabels)),
+    scriptContext.testRenderOrderSummaryText(
+      JSON.stringify(buildOrderSummaryContent(summary, styleLabels)),
+    ),
     [
       "Pickup",
       "  - Pickup Date: Sun, Dec 20, 10:30 AM",
@@ -162,7 +165,7 @@ test("formats Chicago wall-clock time without using the runtime timezone", () =>
   assert.equal(formatWallClock("2026-07-15T10:30"), "Wed, Jul 15, 10:30 AM");
 });
 
-test("renders shared summary presentation as escaped, styled email HTML", () => {
+test("renders shared summary content as escaped, styled email HTML", () => {
   const summary = {
     ...emptySummary,
     addOns: {
@@ -191,13 +194,44 @@ test("renders shared summary presentation as escaped, styled email HTML", () => 
   assert.match(html, /Grand Total Pieces: 3/);
 });
 
+test("generates the plain-text email alternative from the shared summary JSON", () => {
+  const content = buildOrderSummaryContent(
+    {
+      ...emptySummary,
+      addOns: {
+        "Coffee Flight": {
+          name: "Coffee Flight",
+          quantity: 2,
+          unit: "3 Bars",
+          pieces: 6,
+        },
+      },
+      totals: { ...emptySummary.totals, grandTotalPieces: 6 },
+    },
+    styleLabels,
+  );
+  const text = scriptContext.testRenderOrderSummaryText(JSON.stringify(content));
+
+  assert.equal(
+    text,
+    [
+      "Add-Ons",
+      "  - Coffee Flight: 2 flights (3 bars each) (= 6 pieces)",
+      "",
+      "Grand Total Pieces: 6",
+    ].join("\n"),
+  );
+});
+
 test("preserves an invalid pickup value rather than silently dropping it", () => {
   assert.equal(formatWallClock("not-a-date"), "not-a-date");
 });
 
 test("omits empty sections but includes the total", () => {
   assert.equal(
-    summaryToText(buildOrderSummaryContent(emptySummary, styleLabels)),
+    scriptContext.testRenderOrderSummaryText(
+      JSON.stringify(buildOrderSummaryContent(emptySummary, styleLabels)),
+    ),
     "Grand Total Pieces: 0",
   );
 });
