@@ -1629,6 +1629,10 @@ const OrderPage: React.FC = () => {
 
                         if (addon.unit.toLowerCase() === "single") {
                           displayText = `${addon.quantity} ${addon.quantity === 1 ? "piece" : "pieces"}`;
+                        } else if (
+                          addon.unit.toLowerCase().includes("3 bar")
+                        ) {
+                          displayText = `${addon.quantity} ${addon.quantity === 1 ? "flight" : "flights"} (3 bars each)`;
                         } else if (addon.unit.toLowerCase().includes("ounce")) {
                           if (addon.quantity === 1) {
                             displayText = `1 ${addon.name.toLowerCase().includes("bar") ? "bar" : "piece"} @ ${addon.unit}`;
