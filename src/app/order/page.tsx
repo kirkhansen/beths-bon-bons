@@ -32,6 +32,7 @@ import {
   SeasonalTeacherAppreciation,
   SeasonalMothersDay,
 } from "./order_types";
+import { summaryToText } from "./order-summary-text";
 
 const OrderPage: React.FC = () => {
   const today = new Date().toISOString().split("T")[0]; // Get today's date in YYYY-MM-DD format
@@ -507,6 +508,11 @@ const OrderPage: React.FC = () => {
   };
 
   const confirmOrder = async () => {
+    if (!orderSummary) {
+      setErrorMessage("Unable to submit because the order summary is missing.");
+      return;
+    }
+
     setShowConfirmModal(false);
     setLoading(true);
 
@@ -551,6 +557,7 @@ const OrderPage: React.FC = () => {
 
     // Combine pickup date and time
     formData.set("pickupDate", `${pickupDate}T${pickupTime}`);
+    formData.set("orderSummary", summaryToText(orderSummary, CakeBallStyles));
 
     try {
       const response = await fetch(ORDER_FORM_URI, {

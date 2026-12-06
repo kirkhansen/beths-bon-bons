@@ -6,7 +6,8 @@
     "dev": "next dev --turbopack --hostname=0.0.0.0",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --experimental-strip-types --test src/app/order/order-summary-text.test.mjs"
   },
   "dependencies": {
     "bootstrap": "^5.3.3",
