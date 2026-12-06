@@ -28,6 +28,8 @@ export const summaryToText = (
     const rows = items.filter((item): item is string => Boolean(item));
     if (rows.length) lines.push(title, ...rows.map((row) => `  - ${row}`), "");
   };
+  const pieceCount = (pieces: number) =>
+    `${pieces} ${pieces === 1 ? "piece" : "pieces"}`;
 
   const pickupDateText = formatWallClock(summary.customerInfo.pickupDate);
   section("Pickup", [pickupDateText && `Pickup Date: ${pickupDateText}`]);
@@ -75,43 +77,53 @@ export const summaryToText = (
     ]);
   }
   if (summary.christmas) {
+    const partyBoxes = summary.christmas.partyBoxes ?? 0;
+    const cakePopsSets = summary.christmas.cakePopsSets ?? 0;
+    const nutcrackerBoxes = summary.christmas.nutcrackerBoxes ?? 0;
     section("Christmas Offerings", [
-      (summary.christmas.partyBoxes ?? 0) > 0 &&
-        `Party Boxes: ${summary.christmas.partyBoxes}`,
-      (summary.christmas.cakePopsSets ?? 0) > 0 &&
-        `Cake Pops Sets (12 pcs each): ${summary.christmas.cakePopsSets}`,
-      (summary.christmas.nutcrackerBoxes ?? 0) > 0 &&
-        `Nutcracker Boxes (3 pops plus peppermint): ${summary.christmas.nutcrackerBoxes}`,
+      partyBoxes > 0 &&
+        `Party Boxes: ${partyBoxes} (= ${pieceCount(partyBoxes * 36)})`,
+      cakePopsSets > 0 &&
+        `Cake Pops Sets (12 pcs each): ${cakePopsSets} (= ${pieceCount(cakePopsSets * 12)})`,
+      nutcrackerBoxes > 0 &&
+        `Nutcracker Boxes (3 pops plus peppermint): ${nutcrackerBoxes} (= ${pieceCount(nutcrackerBoxes * 3)})`,
     ]);
   }
   if (summary.valentines) {
+    const chocolateBouquets = summary.valentines.chocolateBouquets ?? 0;
+    const cakePopsSets = summary.valentines.cakePopsSets ?? 0;
     section("Valentine's Offerings", [
-      (summary.valentines.chocolateBouquets ?? 0) > 0 &&
-        `Chocolate Bouquets (3 pops + 3 marshmallows): ${summary.valentines.chocolateBouquets}`,
-      (summary.valentines.cakePopsSets ?? 0) > 0 &&
-        `Cake Pops Sets (6 pcs each): ${summary.valentines.cakePopsSets}`,
+      chocolateBouquets > 0 &&
+        `Chocolate Bouquets (3 pops + 3 marshmallows): ${chocolateBouquets} (= ${pieceCount(chocolateBouquets * 6)})`,
+      cakePopsSets > 0 &&
+        `Cake Pops Sets (6 pcs each): ${cakePopsSets} (= ${pieceCount(cakePopsSets * 6)})`,
     ]);
   }
   if (summary.easter) {
+    const samplers = summary.easter.samplers ?? 0;
     section("Easter Cake Pops", [
-      (summary.easter.samplers ?? 0) > 0 &&
-        `Easter Cake Pops: ${summary.easter.samplers}`,
+      samplers > 0 &&
+        `Easter Cake Pops: ${samplers} (= ${pieceCount(summary.easter.pieces ?? samplers * 12)})`,
     ]);
   }
   if (summary.teacherAppreciation) {
+    const chocolates = summary.teacherAppreciation.chocolates ?? 0;
+    const cakeBallBoxes = summary.teacherAppreciation.cakeBallBoxes ?? 0;
     section("Teacher Appreciation Treats", [
-      (summary.teacherAppreciation.chocolates ?? 0) > 0 &&
-        `Chocolates (4 oz each): ${summary.teacherAppreciation.chocolates}`,
-      (summary.teacherAppreciation.cakeBallBoxes ?? 0) > 0 &&
-        `Cake Ball Boxes (2 chocolate, 2 vanilla): ${summary.teacherAppreciation.cakeBallBoxes}`,
+      chocolates > 0 &&
+        `Chocolates (4 oz each): ${chocolates} (= ${pieceCount(chocolates)})`,
+      cakeBallBoxes > 0 &&
+        `Cake Ball Boxes (2 chocolate, 2 vanilla): ${cakeBallBoxes} (= ${pieceCount(cakeBallBoxes * 4)})`,
     ]);
   }
   if (summary.mothersDay) {
+    const coffeeChocolates = summary.mothersDay.coffeeChocolates ?? 0;
+    const cakeBallBoxes = summary.mothersDay.cakeBallBoxes ?? 0;
     section("Mother's Day Treats", [
-      (summary.mothersDay.coffeeChocolates ?? 0) > 0 &&
-        `Coffee Chocolates (4 oz each): ${summary.mothersDay.coffeeChocolates}`,
-      (summary.mothersDay.cakeBallBoxes ?? 0) > 0 &&
-        `Cake Ball Boxes (4 balls each): ${summary.mothersDay.cakeBallBoxes}`,
+      coffeeChocolates > 0 &&
+        `Coffee Chocolates (4 oz each): ${coffeeChocolates} (= ${pieceCount(coffeeChocolates)})`,
+      cakeBallBoxes > 0 &&
+        `Cake Ball Boxes (4 balls each): ${cakeBallBoxes} (= ${pieceCount(cakeBallBoxes * 4)})`,
     ]);
   }
 

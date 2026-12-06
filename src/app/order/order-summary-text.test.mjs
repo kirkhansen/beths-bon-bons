@@ -55,7 +55,11 @@ test("formats populated order sections using customer-facing labels", () => {
       },
     },
     halloween: { sets: 2, pieces: 16 },
-    christmas: { partyBoxes: 1, cakePopsSets: 0, nutcrackerBoxes: 0 },
+    christmas: { partyBoxes: 1, cakePopsSets: 2, nutcrackerBoxes: 1 },
+    valentines: { chocolateBouquets: 1, cakePopsSets: 2 },
+    easter: { samplers: 1, pieces: 12 },
+    teacherAppreciation: { chocolates: 2, cakeBallBoxes: 1 },
+    mothersDay: { coffeeChocolates: 1, cakeBallBoxes: 2 },
     addOns: {
       "Custom Chocolate Bars": {
         name: "Custom Chocolate Bars",
@@ -66,7 +70,7 @@ test("formats populated order sections using customer-facing labels", () => {
     },
     totals: {
       ...emptySummary.totals,
-      grandTotalPieces: 46,
+      grandTotalPieces: 154,
     },
   };
 
@@ -92,12 +96,29 @@ test("formats populated order sections using customer-facing labels", () => {
       "  - 2 sets (= 16 pieces)",
       "",
       "Christmas Offerings",
-      "  - Party Boxes: 1",
+      "  - Party Boxes: 1 (= 36 pieces)",
+      "  - Cake Pops Sets (12 pcs each): 2 (= 24 pieces)",
+      "  - Nutcracker Boxes (3 pops plus peppermint): 1 (= 3 pieces)",
+      "",
+      "Valentine's Offerings",
+      "  - Chocolate Bouquets (3 pops + 3 marshmallows): 1 (= 6 pieces)",
+      "  - Cake Pops Sets (6 pcs each): 2 (= 12 pieces)",
+      "",
+      "Easter Cake Pops",
+      "  - Easter Cake Pops: 1 (= 12 pieces)",
+      "",
+      "Teacher Appreciation Treats",
+      "  - Chocolates (4 oz each): 2 (= 2 pieces)",
+      "  - Cake Ball Boxes (2 chocolate, 2 vanilla): 1 (= 4 pieces)",
+      "",
+      "Mother's Day Treats",
+      "  - Coffee Chocolates (4 oz each): 1 (= 1 piece)",
+      "  - Cake Ball Boxes (4 balls each): 2 (= 8 pieces)",
       "",
       "Add-Ons",
       "  - Custom Chocolate Bars: 2 pieces (= 2 pieces)",
       "",
-      "Grand Total Pieces: 46",
+      "Grand Total Pieces: 154",
     ].join("\n"),
   );
 });
