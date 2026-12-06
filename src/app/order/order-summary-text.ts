@@ -135,6 +135,8 @@ export const summaryToText = (
 
       if (unit === "single") {
         quantityText = `${addon.quantity} ${addon.quantity === 1 ? "piece" : "pieces"}`;
+      } else if (unit.includes("3 bar")) {
+        quantityText = `${addon.quantity} ${addon.quantity === 1 ? "flight" : "flights"} (3 bars each)`;
       } else if (unit.includes("ounce")) {
         const itemName = addon.name.toLowerCase().includes("bar")
           ? "bar"

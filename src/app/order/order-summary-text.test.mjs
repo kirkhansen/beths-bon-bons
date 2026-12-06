@@ -67,10 +67,16 @@ test("formats populated order sections using customer-facing labels", () => {
         unit: "Single",
         pieces: 2,
       },
+      "Coffee Flight": {
+        name: "Coffee Flight",
+        quantity: 2,
+        unit: "3 Bars",
+        pieces: 6,
+      },
     },
     totals: {
       ...emptySummary.totals,
-      grandTotalPieces: 154,
+      grandTotalPieces: 160,
     },
   };
 
@@ -117,8 +123,9 @@ test("formats populated order sections using customer-facing labels", () => {
       "",
       "Add-Ons",
       "  - Custom Chocolate Bars: 2 pieces (= 2 pieces)",
+      "  - Coffee Flight: 2 flights (3 bars each) (= 6 pieces)",
       "",
-      "Grand Total Pieces: 154",
+      "Grand Total Pieces: 160",
     ].join("\n"),
   );
 });
