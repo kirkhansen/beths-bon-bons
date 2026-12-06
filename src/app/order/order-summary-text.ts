@@ -12,7 +12,7 @@ export interface SummarySection {
   items: SummaryItem[];
 }
 
-export interface OrderSummaryPresentation {
+export interface OrderSummaryContent {
   sections: SummarySection[];
   totals: SummaryItem[];
   totalPieces: number;
@@ -37,10 +37,10 @@ export const formatWallClock = (value: string | null): string => {
 const pieceCount = (pieces: number) =>
   `${pieces} ${pieces === 1 ? "piece" : "pieces"}`;
 
-export const buildOrderSummaryPresentation = (
+export const buildOrderSummaryContent = (
   summary: OrderSummary,
   cakeBallStyleLabels: Record<string, string>,
-): OrderSummaryPresentation => {
+): OrderSummaryContent => {
   const sections: SummarySection[] = [];
   const section = (
     title: string,
@@ -257,10 +257,10 @@ export const buildOrderSummaryPresentation = (
 };
 
 export const summaryToText = (
-  presentation: OrderSummaryPresentation,
+  summaryContent: OrderSummaryContent,
 ): string => {
   const lines: string[] = [];
-  presentation.sections.forEach(({ title, items }) => {
+  summaryContent.sections.forEach(({ title, items }) => {
     lines.push(
       title,
       ...items.map((item) => {
@@ -274,13 +274,13 @@ export const summaryToText = (
       "",
     );
   });
-  if (presentation.totals.length) {
+  if (summaryContent.totals.length) {
     lines.push(
       "Order Totals",
-      ...presentation.totals.map(({ label, value }) => `  - ${label}: ${value}`),
+      ...summaryContent.totals.map(({ label, value }) => `  - ${label}: ${value}`),
       "",
     );
   }
-  lines.push(`Grand Total Pieces: ${presentation.totalPieces}`);
+  lines.push(`Grand Total Pieces: ${summaryContent.totalPieces}`);
   return lines.join("\n");
 };

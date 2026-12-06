@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import {
-  buildOrderSummaryPresentation,
+  buildOrderSummaryContent,
   formatWallClock,
   summaryToText,
 } from "./order-summary-text.ts";
@@ -101,7 +101,7 @@ test("formats populated order sections using customer-facing labels", () => {
   };
 
   assert.equal(
-    summaryToText(buildOrderSummaryPresentation(summary, styleLabels)),
+    summaryToText(buildOrderSummaryContent(summary, styleLabels)),
     [
       "Pickup",
       "  - Pickup Date: Sun, Dec 20, 10:30 AM",
@@ -179,9 +179,9 @@ test("renders shared summary presentation as escaped, styled email HTML", () => 
       grandTotalPieces: 3,
     },
   };
-  const presentation = buildOrderSummaryPresentation(summary, styleLabels);
+  const summaryContent = buildOrderSummaryContent(summary, styleLabels);
   const html = scriptContext.testRenderOrderSummaryHtml(
-    JSON.stringify(presentation),
+    JSON.stringify(summaryContent),
   );
 
   assert.match(html, /<h2[^>]*>Order Summary<\/h2>/);
@@ -197,7 +197,7 @@ test("preserves an invalid pickup value rather than silently dropping it", () =>
 
 test("omits empty sections but includes the total", () => {
   assert.equal(
-    summaryToText(buildOrderSummaryPresentation(emptySummary, styleLabels)),
+    summaryToText(buildOrderSummaryContent(emptySummary, styleLabels)),
     "Grand Total Pieces: 0",
   );
 });

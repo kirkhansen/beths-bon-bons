@@ -33,7 +33,7 @@ import {
   SeasonalMothersDay,
 } from "./order_types";
 import {
-  buildOrderSummaryPresentation,
+  buildOrderSummaryContent,
   summaryToText,
 } from "./order-summary-text";
 
@@ -560,15 +560,13 @@ const OrderPage: React.FC = () => {
 
     // Combine pickup date and time
     formData.set("pickupDate", `${pickupDate}T${pickupTime}`);
-    const summaryPresentation = buildOrderSummaryPresentation(
+    const summaryContent = buildOrderSummaryContent(
       orderSummary,
       CakeBallStyles,
     );
-    formData.set("orderSummary", summaryToText(summaryPresentation));
-    formData.set(
-      "orderSummaryPresentation",
-      JSON.stringify(summaryPresentation),
-    );
+    const orderSummaryJson = JSON.stringify(summaryContent);
+    formData.set("orderSummary", summaryToText(summaryContent));
+    formData.set("orderSummaryJson", orderSummaryJson);
 
     try {
       const response = await fetch(ORDER_FORM_URI, {
@@ -605,8 +603,8 @@ const OrderPage: React.FC = () => {
     setShowConfirmModal(false);
   };
 
-  const confirmationPresentation = orderSummary
-    ? buildOrderSummaryPresentation(orderSummary, CakeBallStyles)
+  const confirmationSummaryContent = orderSummary
+    ? buildOrderSummaryContent(orderSummary, CakeBallStyles)
     : null;
 
   return (
@@ -1375,7 +1373,7 @@ const OrderPage: React.FC = () => {
                 </ListGroup.Item>
               </ListGroup>
 
-              {confirmationPresentation?.sections.map((section) => (
+              {confirmationSummaryContent?.sections.map((section) => (
                 <section key={section.title} className="mb-3">
                   <h5>{section.title}</h5>
                   <ListGroup>
@@ -1405,23 +1403,23 @@ const OrderPage: React.FC = () => {
                 </section>
               ))}
 
-              {confirmationPresentation &&
-                (confirmationPresentation.totals.length > 0 ||
-                  confirmationPresentation.totalPieces > 0) && (
+              {confirmationSummaryContent &&
+                (confirmationSummaryContent.totals.length > 0 ||
+                  confirmationSummaryContent.totalPieces > 0) && (
                   <div className="alert alert-warning">
                     <h5 className="mb-2">Order Summary</h5>
-                    {confirmationPresentation.totals.map((total) => (
+                    {confirmationSummaryContent.totals.map((total) => (
                       <p key={total.label} className="mb-1">
                         <strong>
                           {total.label}: {total.value}
                         </strong>
                       </p>
                     ))}
-                    {confirmationPresentation.totalPieces > 0 && (
+                    {confirmationSummaryContent.totalPieces > 0 && (
                       <p className="mb-1">
                         <strong>
                           Grand Total Pieces:{" "}
-                          {confirmationPresentation.totalPieces}
+                          {confirmationSummaryContent.totalPieces}
                         </strong>
                       </p>
                     )}
