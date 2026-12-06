@@ -32,7 +32,10 @@ import {
   SeasonalTeacherAppreciation,
   SeasonalMothersDay,
 } from "./order_types";
-import { summaryToText } from "./order-summary-text";
+import {
+  buildOrderSummaryPresentation,
+  summaryToText,
+} from "./order-summary-text";
 
 const OrderPage: React.FC = () => {
   const today = new Date().toISOString().split("T")[0]; // Get today's date in YYYY-MM-DD format
@@ -557,7 +560,15 @@ const OrderPage: React.FC = () => {
 
     // Combine pickup date and time
     formData.set("pickupDate", `${pickupDate}T${pickupTime}`);
-    formData.set("orderSummary", summaryToText(orderSummary, CakeBallStyles));
+    const summaryPresentation = buildOrderSummaryPresentation(
+      orderSummary,
+      CakeBallStyles,
+    );
+    formData.set("orderSummary", summaryToText(summaryPresentation));
+    formData.set(
+      "orderSummaryPresentation",
+      JSON.stringify(summaryPresentation),
+    );
 
     try {
       const response = await fetch(ORDER_FORM_URI, {
@@ -593,6 +604,10 @@ const OrderPage: React.FC = () => {
   const cancelOrder = () => {
     setShowConfirmModal(false);
   };
+
+  const confirmationPresentation = orderSummary
+    ? buildOrderSummaryPresentation(orderSummary, CakeBallStyles)
+    : null;
 
   return (
     <div className="row">
@@ -1355,365 +1370,63 @@ const OrderPage: React.FC = () => {
                   {orderSummary.customerInfo?.eventDate}
                 </ListGroup.Item>
                 <ListGroup.Item>
-                  <strong>Pickup Date:</strong>{" "}
-                  {orderSummary.customerInfo?.pickupDate}
-                </ListGroup.Item>
-                <ListGroup.Item>
                   <strong>Payment Method:</strong>{" "}
                   {orderSummary.customerInfo?.paymentMethod}
                 </ListGroup.Item>
               </ListGroup>
 
-              {/* Custom Order Details */}
-              {Object.keys(orderSummary.customOrder?.flavors || {}).length >
-                0 && (
-                <>
-                  <h5>Custom Order Details</h5>
-                  <ListGroup className="mb-3">
-                    <ListGroup.Item>
-                      <strong>Event Type:</strong>{" "}
-                      {orderSummary.customOrder?.eventType}
-                    </ListGroup.Item>
-                    <ListGroup.Item>
-                      <strong>Theme Details:</strong>{" "}
-                      {orderSummary.customOrder?.eventThemeDetails}
-                    </ListGroup.Item>
-                    <ListGroup.Item>
-                      <strong>Style:</strong>{" "}
-                      {orderSummary.customOrder?.cakeBallStyle}
-                    </ListGroup.Item>
-                  </ListGroup>
-
-                  <h5>Cake Pops</h5>
-                  <ListGroup className="mb-3">
-                    {Object.entries(
-                      orderSummary.customOrder?.flavors || {},
-                    ).map(([key, flavor]) => (
+              {confirmationPresentation?.sections.map((section) => (
+                <section key={section.title} className="mb-3">
+                  <h5>{section.title}</h5>
+                  <ListGroup>
+                    {section.items.map((item, index) => (
                       <ListGroup.Item
-                        key={key}
-                        className="d-flex justify-content-between align-items-center"
+                        key={`${item.label}-${index}`}
+                        className={
+                          item.pieces === undefined
+                            ? undefined
+                            : "d-flex justify-content-between align-items-center"
+                        }
                       >
                         <span>
-                          <strong>{flavor.name}:</strong> {flavor.dozens} dozen
+                          <strong>{item.label}:</strong>
+                          {item.value ? ` ${item.value}` : ""}
                         </span>
-                        <span className="badge bg-primary rounded-pill">
-                          = {flavor.cakePops} cake pops
-                        </span>
+                        {item.pieces !== undefined && (
+                          <span className="badge bg-primary rounded-pill ms-2">
+                            = {item.pieces}{" "}
+                            {item.piecesLabel ??
+                              (item.pieces === 1 ? "piece" : "pieces")}
+                          </span>
+                        )}
                       </ListGroup.Item>
                     ))}
                   </ListGroup>
-                </>
-              )}
+                </section>
+              ))}
 
-              {/* Dance Recital Boxes */}
-              {Object.keys(orderSummary.danceRecital?.boxes || {}).length >
-                0 && (
-                <>
-                  <h5>Dancer Boxes for Recitals</h5>
-                  <ListGroup className="mb-3">
-                    <ListGroup.Item>
-                      <strong>Dance Studio:</strong>{" "}
-                      {orderSummary.danceRecital.danceStudio}
-                    </ListGroup.Item>
-                    {Object.entries(orderSummary.danceRecital.boxes || {}).map(
-                      ([key, box]) => (
-                        <ListGroup.Item key={key}>
-                          <strong>{box.name}:</strong> {box.boxes}{" "}
-                          {box.boxes === 1 ? "box" : "boxes"}
-                          <span className="badge bg-primary rounded-pill ms-2">
-                            = {box.pieces} pieces
-                          </span>
-                        </ListGroup.Item>
-                      ),
-                    )}
-                  </ListGroup>
-                </>
-              )}
-
-              {/* Halloween Sets (separate) */}
-              {orderSummary.halloween && orderSummary.halloween.sets > 0 && (
-                <>
-                  <h5>Halloween Sets</h5>
-                  <ListGroup className="mb-3">
-                    <ListGroup.Item>
-                      <strong>Halloween Sets (8 pcs each):</strong>{" "}
-                      {orderSummary.halloween.sets}{" "}
-                      {orderSummary.halloween.sets === 1 ? "set" : "sets"}
-                      <span className="badge bg-primary rounded-pill ms-2">
-                        = {orderSummary.halloween.pieces} pieces
-                      </span>
-                    </ListGroup.Item>
-                  </ListGroup>
-                </>
-              )}
-
-              {/* Thanksgiving Sampler (separate) */}
-              {orderSummary.thanksgiving &&
-                orderSummary.thanksgiving.dozens > 0 && (
-                  <>
-                    <h5>Thanksgiving Sampler</h5>
-                    <ListGroup className="mb-3">
-                      <ListGroup.Item>
-                        <strong>Dozens:</strong>{" "}
-                        {orderSummary.thanksgiving.dozens}
-                        <span className="badge bg-primary rounded-pill ms-2">
-                          = {orderSummary.thanksgiving.pieces} pieces
-                        </span>
-                      </ListGroup.Item>
-                    </ListGroup>
-                  </>
-                )}
-
-              {/* Christmas Offerings (separate) */}
-              {orderSummary.christmas && (
-                <>
-                  <h5>Christmas Offerings</h5>
-                  <ListGroup className="mb-3">
-                    {(orderSummary.christmas.partyBoxes ?? 0) > 0 && (
-                      <ListGroup.Item>
-                        <strong>Party Boxes:</strong>{" "}
-                        {orderSummary.christmas.partyBoxes}
-                        <span className="badge bg-primary rounded-pill ms-2">
-                          = {(orderSummary.christmas.partyBoxes ?? 0) * 36}{" "}
-                          pieces
-                        </span>
-                      </ListGroup.Item>
-                    )}
-                    {(orderSummary.christmas.cakePopsSets ?? 0) > 0 && (
-                      <ListGroup.Item>
-                        <strong>Cake Pops Sets (12 pcs each):</strong>{" "}
-                        {orderSummary.christmas.cakePopsSets}
-                        <span className="badge bg-primary rounded-pill ms-2">
-                          = {(orderSummary.christmas.cakePopsSets ?? 0) * 12}{" "}
-                          pieces
-                        </span>
-                      </ListGroup.Item>
-                    )}
-                    {(orderSummary.christmas.nutcrackerBoxes ?? 0) > 0 && (
-                      <ListGroup.Item>
+              {confirmationPresentation &&
+                (confirmationPresentation.totals.length > 0 ||
+                  confirmationPresentation.totalPieces > 0) && (
+                  <div className="alert alert-warning">
+                    <h5 className="mb-2">Order Summary</h5>
+                    {confirmationPresentation.totals.map((total) => (
+                      <p key={total.label} className="mb-1">
                         <strong>
-                          Nutcracker Boxes (3 pops plus peppermint):
-                        </strong>{" "}
-                        {orderSummary.christmas.nutcrackerBoxes}
-                        <span className="badge bg-primary rounded-pill ms-2">
-                          = {(orderSummary.christmas.nutcrackerBoxes ?? 0) * 3}{" "}
-                          pieces
-                        </span>
-                      </ListGroup.Item>
-                    )}
-                  </ListGroup>
-                </>
-              )}
-
-              {/* Valentines Offerings */}
-              {orderSummary.valentines && (
-                <>
-                  <h5>Valentine&apos;s Offerings</h5>
-                  <ListGroup className="mb-3">
-                    {(orderSummary.valentines.chocolateBouquets ?? 0) > 0 && (
-                      <ListGroup.Item>
+                          {total.label}: {total.value}
+                        </strong>
+                      </p>
+                    ))}
+                    {confirmationPresentation.totalPieces > 0 && (
+                      <p className="mb-1">
                         <strong>
-                          Chocolate Bouquets (3 pops + 3 marshmallows):
-                        </strong>{" "}
-                        {orderSummary.valentines.chocolateBouquets}
-                        <span className="badge bg-primary rounded-pill ms-2">
-                          ={" "}
-                          {(orderSummary.valentines.chocolateBouquets ?? 0) * 6}{" "}
-                          pieces
-                        </span>
-                      </ListGroup.Item>
+                          Grand Total Pieces:{" "}
+                          {confirmationPresentation.totalPieces}
+                        </strong>
+                      </p>
                     )}
-                    {(orderSummary.valentines.cakePopsSets ?? 0) > 0 && (
-                      <ListGroup.Item>
-                        <strong>Cake Pops Sets (6 pcs each):</strong>{" "}
-                        {orderSummary.valentines.cakePopsSets}
-                        <span className="badge bg-primary rounded-pill ms-2">
-                          = {(orderSummary.valentines.cakePopsSets ?? 0) * 6}{" "}
-                          pieces
-                        </span>
-                      </ListGroup.Item>
-                    )}
-                  </ListGroup>
-                </>
-              )}
-
-              {/* Easter Offerings */}
-              {orderSummary.easter && (
-                <>
-                  <h5>Easter Cake Pops</h5>
-                  <ListGroup className="mb-3">
-                    {(orderSummary.easter.samplers ?? 0) > 0 && (
-                      <ListGroup.Item>
-                        <strong>Easter Cake Pops:</strong>{" "}
-                        {orderSummary.easter.samplers}
-                        <span className="badge bg-primary rounded-pill ms-2">
-                          = {orderSummary.easter.pieces} pieces
-                        </span>
-                      </ListGroup.Item>
-                    )}
-                  </ListGroup>
-                </>
-              )}
-
-              {/* Teacher Appreciation Offerings */}
-              {orderSummary.teacherAppreciation && (
-                <>
-                  <h5>Teacher Appreciation Treats</h5>
-                  <ListGroup className="mb-3">
-                    {(orderSummary.teacherAppreciation.chocolates ?? 0) > 0 && (
-                      <ListGroup.Item>
-                        <strong>Chocolates (4 oz each):</strong>{" "}
-                        {orderSummary.teacherAppreciation.chocolates}
-                        <span className="badge bg-primary rounded-pill ms-2">
-                          = {orderSummary.teacherAppreciation.chocolates} pieces
-                        </span>
-                      </ListGroup.Item>
-                    )}
-                    {(orderSummary.teacherAppreciation.cakeBallBoxes ?? 0) >
-                      0 && (
-                      <ListGroup.Item>
-                        <strong>
-                          Cake Ball Boxes (2 chocolate, 2 vanilla):
-                        </strong>{" "}
-                        {orderSummary.teacherAppreciation.cakeBallBoxes}
-                        <span className="badge bg-primary rounded-pill ms-2">
-                          ={" "}
-                          {(orderSummary.teacherAppreciation.cakeBallBoxes ??
-                            0) * 4}{" "}
-                          pieces
-                        </span>
-                      </ListGroup.Item>
-                    )}
-                  </ListGroup>
-                </>
-              )}
-
-              {/* Mother's Day Offerings */}
-              {orderSummary.mothersDay && (
-                <>
-                  <h5>Mother&apos;s Day Treats</h5>
-                  <ListGroup className="mb-3">
-                    {(orderSummary.mothersDay.coffeeChocolates ?? 0) > 0 && (
-                      <ListGroup.Item>
-                        <strong>Coffee Chocolates (4 oz each):</strong>{" "}
-                        {orderSummary.mothersDay.coffeeChocolates}
-                        <span className="badge bg-primary rounded-pill ms-2">
-                          ={" "}
-                          {(orderSummary.mothersDay.coffeeChocolates ?? 0) * 1}{" "}
-                          pieces
-                        </span>
-                      </ListGroup.Item>
-                    )}
-                    {(orderSummary.mothersDay.cakeBallBoxes ?? 0) > 0 && (
-                      <ListGroup.Item>
-                        <strong>Cake Ball Boxes (4 balls each):</strong>{" "}
-                        {orderSummary.mothersDay.cakeBallBoxes}
-                        <span className="badge bg-primary rounded-pill ms-2">
-                          = {(orderSummary.mothersDay.cakeBallBoxes ?? 0) * 4}{" "}
-                          pieces
-                        </span>
-                      </ListGroup.Item>
-                    )}
-                  </ListGroup>
-                </>
-              )}
-
-              {/* Add-ons */}
-              {Object.keys(orderSummary.addOns || {}).length > 0 && (
-                <>
-                  <h5>Add-Ons</h5>
-                  <ListGroup className="mb-3">
-                    {Object.entries(orderSummary.addOns || {}).map(
-                      ([key, addon]) => {
-                        let displayText = `${addon.quantity} ${addon.unit.toLowerCase()}`;
-
-                        if (addon.unit.toLowerCase() === "single") {
-                          displayText = `${addon.quantity} ${addon.quantity === 1 ? "piece" : "pieces"}`;
-                        } else if (
-                          addon.unit.toLowerCase().includes("3 bar")
-                        ) {
-                          displayText = `${addon.quantity} ${addon.quantity === 1 ? "flight" : "flights"} (3 bars each)`;
-                        } else if (addon.unit.toLowerCase().includes("ounce")) {
-                          if (addon.quantity === 1) {
-                            displayText = `1 ${addon.name.toLowerCase().includes("bar") ? "bar" : "piece"} @ ${addon.unit}`;
-                          } else {
-                            displayText = `${addon.quantity} ${addon.name.toLowerCase().includes("bar") ? "bars" : "items"} @ ${addon.unit} each`;
-                          }
-                        }
-
-                        return (
-                          <ListGroup.Item
-                            key={key}
-                            className="d-flex justify-content-between align-items-center"
-                          >
-                            <span>
-                              <strong>{addon.name}:</strong> {displayText}
-                            </span>
-                            <span className="badge bg-primary rounded-pill">
-                              = {addon.pieces}{" "}
-                              {addon.pieces === 1 ? "piece" : "pieces"}
-                            </span>
-                          </ListGroup.Item>
-                        );
-                      },
-                    )}
-                  </ListGroup>
-                </>
-              )}
-
-              {/* Order Totals */}
-              <div className="alert alert-warning">
-                <h5 className="mb-2">Order Summary</h5>
-                {orderSummary.totals?.totalCakePops > 0 && (
-                  <p className="mb-1">
-                    <strong>
-                      Custom Cake Pops: {orderSummary.totals.totalCakePops}{" "}
-                      pieces
-                    </strong>
-                  </p>
+                  </div>
                 )}
-                {orderSummary.totals?.totalBoxes > 0 && (
-                  <p className="mb-1">
-                    <strong>
-                      Dance Recital Boxes: {orderSummary.totals.totalBoxes}{" "}
-                      {orderSummary.totals.totalBoxes === 1 ? "box" : "boxes"}
-                    </strong>
-                  </p>
-                )}
-                {orderSummary.totals?.totalAddOnPieces > 0 && (
-                  <p className="mb-1">
-                    <strong>
-                      Add-On Items: {orderSummary.totals.totalAddOnPieces}{" "}
-                      pieces
-                    </strong>
-                  </p>
-                )}
-                {(orderSummary.totals?.totalTeacherAppreciationPieces ?? 0) >
-                  0 && (
-                  <p className="mb-1">
-                    <strong>
-                      Teacher Appreciation:{" "}
-                      {orderSummary.totals.totalTeacherAppreciationPieces}{" "}
-                      pieces
-                    </strong>
-                  </p>
-                )}
-                {(orderSummary.totals?.totalMothersDayPieces ?? 0) > 0 && (
-                  <p className="mb-1">
-                    <strong>
-                      Mother&apos;s Day:{" "}
-                      {orderSummary.totals.totalMothersDayPieces} pieces
-                    </strong>
-                  </p>
-                )}
-                {orderSummary.totals?.grandTotalPieces > 0 && (
-                  <p className="mb-1">
-                    <strong>
-                      Grand Total Pieces: {orderSummary.totals.grandTotalPieces}
-                    </strong>
-                  </p>
-                )}
-              </div>
             </Modal.Body>
             <Modal.Footer>
               <Button variant="secondary" onClick={cancelOrder}>
